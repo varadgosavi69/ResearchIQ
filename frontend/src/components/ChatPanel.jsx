@@ -1,50 +1,115 @@
-import { useState, useRef, useEffect } from 'react'
-import { Send, Loader2 } from 'lucide-react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { Send, Loader2, Plus } from 'lucide-react'
 import Message from './Message'
-import { queryDocuments } from '../api/client'
+import { streamQuery } from '../api/client'
 
-export default function ChatPanel({ hasDocuments }) {
-  const [messages, setMessages] = useState([])
+export default function ChatPanel({ hasDocuments, sessions, setSessions, activeSessionId, setActiveSessionId }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const bottomRef = useRef(null)
+  const textareaRef = useRef(null)
+
+  const activeSession = sessions.find(s => s.id === activeSessionId)
+  const messages = activeSession?.messages ?? []
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, loading])
+  }, [messages.length, messages[messages.length - 1]?.content])
 
-  const submit = async (e) => {
-    e.preventDefault()
+  useEffect(() => {
+    const ta = textareaRef.current
+    if (!ta) return
+    ta.style.height = 'auto'
+    ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'
+  }, [input])
+
+  const getOrCreateSession = useCallback(() => {
+    if (activeSessionId) return activeSessionId
+    const id = crypto.randomUUID()
+    setSessions(prev => [{ id, name: 'New Chat', createdAt: new Date().toISOString(), messages: [] }, ...prev])
+    setActiveSessionId(id)
+    return id
+  }, [activeSessionId, setSessions, setActiveSessionId])
+
+  const submit = useCallback(async (e) => {
+    e?.preventDefault()
     const question = input.trim()
     if (!question || loading) return
 
     setInput('')
-    setMessages((prev) => [...prev, { role: 'user', content: question }])
+    const sid = getOrCreateSession()
+    const msgId = Date.now()
+
+    setSessions(prev => prev.map(s => s.id === sid ? {
+      ...s,
+      messages: [
+        ...s.messages,
+        { id: msgId - 1, role: 'user', content: question, timestamp: new Date().toISOString() },
+        { id: msgId, role: 'assistant', content: '', citations: [], timestamp: new Date().toISOString(), streaming: true },
+      ],
+    } : s))
+
     setLoading(true)
 
-    try {
-      const res = await queryDocuments(question)
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: res.data.answer, citations: res.data.citations },
-      ])
-    } catch (e) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: e.response?.data?.detail ?? 'Something went wrong. Please try again.',
-          citations: [],
-          isError: true,
-        },
-      ])
-    } finally {
-      setLoading(false)
-    }
+    const history = (activeSession?.messages ?? []).map(m => ({ role: m.role, content: m.content }))
+
+    await streamQuery(
+      question,
+      history,
+      5,
+      (token) => {
+        setSessions(prev => prev.map(s => s.id === sid ? {
+          ...s,
+          messages: s.messages.map(m => m.id === msgId ? { ...m, content: m.content + token } : m),
+        } : s))
+      },
+      (citations) => {
+        setSessions(prev => prev.map(s => {
+          if (s.id !== sid) return s
+          const name = s.name === 'New Chat'
+            ? question.slice(0, 48) + (question.length > 48 ? '…' : '')
+            : s.name
+          return {
+            ...s,
+            name,
+            messages: s.messages.map(m => m.id === msgId ? { ...m, citations, streaming: false } : m),
+          }
+        }))
+        setLoading(false)
+      },
+      (error) => {
+        setSessions(prev => prev.map(s => s.id === sid ? {
+          ...s,
+          messages: s.messages.map(m => m.id === msgId ? { ...m, content: error, isError: true, streaming: false } : m),
+        } : s))
+        setLoading(false)
+      },
+    )
+  }, [input, loading, activeSession, getOrCreateSession, setSessions])
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit() }
+  }
+
+  const newChat = () => {
+    const id = crypto.randomUUID()
+    setSessions(prev => [{ id, name: 'New Chat', createdAt: new Date().toISOString(), messages: [] }, ...prev])
+    setActiveSessionId(id)
   }
 
   return (
     <div className="flex-1 flex flex-col h-full min-w-0">
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 py-3 border-b border-slate-700/60 flex-shrink-0">
+        <h2 className="text-sm font-medium text-slate-300 truncate">
+          {activeSession?.name ?? 'Select or start a chat'}
+        </h2>
+        <button onClick={newChat}
+          className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors flex-shrink-0 ml-4">
+          <Plus size={13} /> New chat
+        </button>
+      </div>
+
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
         {messages.length === 0 ? (
@@ -53,45 +118,37 @@ export default function ChatPanel({ hasDocuments }) {
             <h2 className="text-xl font-semibold text-slate-300">Ask your documents anything</h2>
             <p className="text-slate-500 mt-2 text-sm max-w-sm">
               {hasDocuments
-                ? 'Type a question below. Answers will include citations from your documents.'
-                : 'Upload PDFs, DOCX files, or text files on the left to get started.'}
+                ? 'Type a question below. Answers include citations from your documents.'
+                : 'Upload documents on the left to get started.'}
             </p>
           </div>
         ) : (
-          messages.map((msg, i) => <Message key={i} message={msg} />)
-        )}
-
-        {loading && (
-          <div className="flex items-center gap-2.5 text-slate-400">
-            <Loader2 size={16} className="animate-spin" />
-            <span className="text-sm">Searching documents…</span>
-          </div>
+          messages.map(msg => <Message key={msg.id} message={msg} />)
         )}
         <div ref={bottomRef} />
       </div>
 
-      {/* Input Bar */}
-      <div className="border-t border-slate-700/60 px-6 py-4">
-        <form onSubmit={submit} className="flex gap-3">
-          <input
+      {/* Input */}
+      <div className="border-t border-slate-700/60 px-6 py-4 flex-shrink-0">
+        <form onSubmit={submit} className="flex gap-3 items-end">
+          <textarea
+            ref={textareaRef}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              hasDocuments
-                ? 'Ask a question about your documents…'
-                : 'Upload documents first…'
-            }
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={hasDocuments ? 'Ask a question… (Enter to send, Shift+Enter for new line)' : 'Upload documents first…'}
             disabled={!hasDocuments || loading}
-            className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors disabled:opacity-40"
+            rows={1}
+            className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors disabled:opacity-40 resize-none"
           />
-          <button
-            type="submit"
-            disabled={!input.trim() || !hasDocuments || loading}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-600 text-white rounded-xl px-4 py-3 transition-colors"
-          >
-            <Send size={17} />
+          <button type="submit" disabled={!input.trim() || !hasDocuments || loading}
+            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-600 text-white rounded-xl px-4 py-3 transition-colors flex-shrink-0">
+            {loading ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
           </button>
         </form>
+        <p className="text-xs text-slate-600 mt-2 text-center">
+          Answers are grounded in your uploaded documents
+        </p>
       </div>
     </div>
   )

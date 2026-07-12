@@ -14,21 +14,30 @@ UPLOAD_DIR = Path("data/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".doc", ".txt", ".pptx"}
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB — beyond any reasonable paper/deck
 
 
 @router.post("/upload", response_model=DocumentInfo)
 async def upload_document(file: UploadFile = File(...)):
+    if not file.filename:
+        raise HTTPException(400, "No filename provided.")
     suffix = Path(file.filename).suffix.lower()
     if suffix not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             400, f"Unsupported type '{suffix}'. Allowed: {', '.join(ALLOWED_EXTENSIONS)}"
         )
 
+    # Read with a hard ceiling — a huge upload would otherwise be embedded in
+    # full, which is both a memory risk and an embedding-cost risk.
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "File is larger than 25 MB.")
+
     doc_id = str(uuid.uuid4())
     filepath = UPLOAD_DIR / f"{doc_id}{suffix}"
 
     async with aiofiles.open(filepath, "wb") as f:
-        await f.write(await file.read())
+        await f.write(raw)
 
     try:
         chunks = ingest_file(filepath, doc_id)

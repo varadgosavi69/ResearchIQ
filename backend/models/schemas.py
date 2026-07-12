@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
@@ -10,9 +10,17 @@ class DocumentInfo(BaseModel):
     file_type: str
 
 
+class HistoryMessage(BaseModel):
+    role: str
+    content: str
+
+
 class QueryRequest(BaseModel):
-    question: str
-    top_k: int = 5
+    # Bounds keep an unauthenticated endpoint from driving unbounded retrieval
+    # and prompt cost.
+    question: str = Field(min_length=1, max_length=2000)
+    top_k: int = Field(default=5, ge=1, le=20)
+    history: list[HistoryMessage] = Field(default_factory=list, max_length=50)
 
 
 class Citation(BaseModel):

@@ -17,3 +17,8 @@ frontend/dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# local test venv
+backend/.venv-ci/
+backend/.pytest_cache/
+backend/data/
