@@ -100,27 +100,44 @@ export default function ChatPanel({ hasDocuments, sessions, setSessions, activeS
   return (
     <div className="flex-1 flex flex-col h-full min-w-0">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-slate-700/60 flex-shrink-0">
-        <h2 className="text-sm font-medium text-slate-300 truncate">
-          {activeSession?.name ?? 'Select or start a chat'}
-        </h2>
+      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/60 flex-shrink-0 bg-slate-900/50">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-200 truncate">
+            {activeSession?.name ?? 'Research Chat'}
+          </h2>
+          <p className="text-xs text-slate-500">Ask questions about your research papers</p>
+        </div>
         <button onClick={newChat}
-          className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors flex-shrink-0 ml-4">
-          <Plus size={13} /> New chat
+          className="flex items-center gap-2 px-3 py-2 text-xs text-slate-400 hover:text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors flex-shrink-0">
+          <Plus size={14} /> New chat
         </button>
       </div>
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
         {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center select-none">
-            <div className="text-5xl mb-5">🔍</div>
-            <h2 className="text-xl font-semibold text-slate-300">Ask your documents anything</h2>
-            <p className="text-slate-500 mt-2 text-sm max-w-sm">
+          <div className="h-full flex flex-col items-center justify-center text-center select-none px-4">
+            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-6">
+              <span className="text-4xl">🔍</span>
+            </div>
+            <h2 className="text-2xl font-bold text-slate-200 mb-3">Ask Your Research Questions</h2>
+            <p className="text-slate-400 max-w-md text-sm leading-relaxed">
               {hasDocuments
-                ? 'Type a question below. Answers include citations from your documents.'
-                : 'Upload documents on the left to get started.'}
+                ? 'Upload research papers and ask questions to get insights backed by citations from your documents.'
+                : 'Upload documents on the left to get started with your research assistant.'}
             </p>
+            {hasDocuments && (
+              <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-3 max-w-2xl">
+                <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 text-left">
+                  <p className="text-xs text-slate-400">Example question:</p>
+                  <p className="text-sm text-slate-300 mt-1">"What are the main findings?"</p>
+                </div>
+                <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 text-left">
+                  <p className="text-xs text-slate-400">Example question:</p>
+                  <p className="text-sm text-slate-300 mt-1">"Summarize the methodology"</p>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           messages.map(msg => <Message key={msg.id} message={msg} />)
