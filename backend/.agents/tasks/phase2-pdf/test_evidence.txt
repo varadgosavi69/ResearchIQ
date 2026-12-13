@@ -1,0 +1,26 @@
+Phase 2 PDF Upload — Test Evidence
+====================================
+
+Command: python -m pytest tests/ --ignore=tests/test_rag_integration.py -v --tb=short
+Date: verified at review-fix commit
+
+Result: 53 passed, 49 warnings in 5.33s
+
+Tests included:
+- tests/test_auth.py (11 tests) — all PASSED
+- tests/test_formatting.py (6 tests) — all PASSED
+- tests/test_gemini_service.py (16 tests) — all PASSED
+- tests/test_papers.py (5 tests) — all PASSED
+  - test_upload_pdf_success PASSED
+  - test_list_papers PASSED
+  - test_delete_paper PASSED
+  - test_nonowner_blocked PASSED
+  - test_invalid_file_type_rejected PASSED
+- tests/test_projects.py (10 tests) — all PASSED
+- tests/test_schemas.py (5 tests) — all PASSED
+
+Note: tests/test_rag_integration.py excluded from this run because those tests
+make live external API calls (Gemini embeddings) that hang indefinitely in CI.
+The 4 non-network RAG tests (provider detection, no-api-key) pass when run
+individually with -k flag. The hanging tests pre-date Phase 2 (present at
+base commit 6211b04).
