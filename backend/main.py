@@ -3,7 +3,7 @@ load_dotenv()
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routes import documents, query, auth, projects, papers as papers_router
+from routes import documents, query, auth, projects, papers as papers_router, chat as chat_router
 
 app = FastAPI(
     title="ResearchIQ — AI-Powered Research Assistant",
@@ -27,6 +27,9 @@ app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
 
 # Papers routes
 app.include_router(papers_router.router, prefix="/api/projects/{project_id}/papers", tags=["papers"])
+
+# Chat routes
+app.include_router(chat_router.router, prefix="/api/projects/{project_id}/chat", tags=["chat"])
 
 # Document management routes (existing)
 app.include_router(documents.router, prefix="/api/documents", tags=["documents"])
