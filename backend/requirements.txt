@@ -1,17 +1,29 @@
-langchain-groq==0.2.1
-sentence-transformers==3.3.1
-fastapi==0.115.0
-uvicorn[standard]==0.30.6
-python-multipart==0.0.9
+# Core web framework
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
+
+# Configuration and environment
+python-dotenv==1.2.4
+pydantic==2.14.4
+pydantic-settings==2.16.4
+
+# Document processing
+pypdf==7.3.1
+docx2txt==0.9
+python-pptx==1.0.2
+aiofiles==25.1.0
+
+# Google Gemini (Primary LLM)
+google-genai==3.9.0
+
+# LangChain and Vector Store (Required for RAG pipeline)
 langchain==0.3.1
 langchain-community==0.3.1
-langchain-openai==0.2.2
-langchain-google-genai==2.0.1
 faiss-cpu==1.16.1
-pypdf==4.3.1
-docx2txt==0.8
-python-pptx==1.0.2
-pydantic==2.9.2
-pydantic-settings==2.5.2
-python-dotenv==1.0.1
-aiofiles==24.1.0
+sentence-transformers==3.3.1
+
+# Optional legacy provider support
+# langchain-groq==0.2.1
+# langchain-openai==0.2.2
+# langchain-google-genai==2.0.1
