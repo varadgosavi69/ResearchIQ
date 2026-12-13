@@ -54,3 +54,47 @@ def upload_papers(
         result.append(paper)
 
     return result
+
+
+@router.get("/", response_model=PaperListOut)
+def list_papers(
+    project_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """List all papers for a project."""
+    project = db.query(ResearchProject).filter(
+        ResearchProject.id == project_id,
+        ResearchProject.user_id == current_user.id
+    ).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    papers = db.query(Paper).filter(Paper.project_id == project_id).all()
+    return PaperListOut(papers=papers, total=len(papers))
+
+
+@router.delete("/{paper_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_paper(
+    project_id: int,
+    paper_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Delete a paper and its physical file."""
+    project = db.query(ResearchProject).filter(
+        ResearchProject.id == project_id,
+        ResearchProject.user_id == current_user.id
+    ).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    paper = db.query(Paper).filter(
+        Paper.id == paper_id,
+        Paper.project_id == project_id
+    ).first()
+    if not paper:
+        raise HTTPException(status_code=404, detail="Paper not found")
+    if os.path.exists(paper.file_path):
+        os.remove(paper.file_path)
+    db.delete(paper)
+    db.commit()
+    return None
