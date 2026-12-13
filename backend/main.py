@@ -3,9 +3,13 @@ load_dotenv()
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routes import documents, query
+from routes import documents, query, auth, projects
 
-app = FastAPI(title="ResAI — Multi-Document Research Assistant", version="1.0.0")
+app = FastAPI(
+    title="ResearchIQ — AI-Powered Research Assistant",
+    version="2.0.0",
+    description="Multi-document research assistant with authentication and project management"
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -15,10 +19,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Authentication routes
+app.include_router(auth.router, prefix="/api/auth", tags=["authentication"])
+
+# Project management routes
+app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
+
+# Document management routes (existing)
 app.include_router(documents.router, prefix="/api/documents", tags=["documents"])
+
+# Query/RAG routes (existing)
 app.include_router(query.router, prefix="/api", tags=["query"])
 
 
 @app.get("/")
 def health():
-    return {"status": "ok", "service": "ResAI backend"}
+    return {"status": "ok", "service": "ResearchIQ backend", "version": "2.0.0"}

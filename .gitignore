@@ -22,3 +22,8 @@ Thumbs.db
 backend/.venv-ci/
 backend/.pytest_cache/
 backend/data/
+
+# databases
+*.db
+*.sqlite
+*.sqlite3
