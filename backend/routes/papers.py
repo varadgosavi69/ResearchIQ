@@ -112,6 +112,10 @@ def delete_paper(
         raise HTTPException(status_code=404, detail="Paper not found")
     if os.path.exists(paper.file_path):
         os.remove(paper.file_path)
+    try:
+        vector_store.delete_paper(project_id, paper_id)
+    except Exception as exc:
+        logger.warning("Failed to remove vectors for paper %s in project %s: %s", paper_id, project_id, exc)
     db.delete(paper)
     db.commit()
     return None
