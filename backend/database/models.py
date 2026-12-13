@@ -6,6 +6,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database.connection import Base
 import enum
+from datetime import datetime
 
 
 class ProcessingStatus(str, enum.Enum):
@@ -52,6 +53,7 @@ class ResearchProject(Base):
     # Relationships
     owner = relationship("User", back_populates="projects")
     papers = relationship("ResearchPaper", back_populates="project", cascade="all, delete-orphan")
+    papers_v2 = relationship("Paper", back_populates="project", cascade="all, delete-orphan")
     conversations = relationship("Conversation", back_populates="project", cascade="all, delete-orphan")
     
     # Indexes
@@ -122,3 +124,24 @@ class Message(Base):
         Index("idx_message_conversation", "conversation_id"),
         Index("idx_message_created", "created_at"),
     )
+
+
+class Paper(Base):
+    __tablename__ = "papers"
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("research_projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    filename = Column(String, nullable=False)
+    file_path = Column(String, nullable=False)
+    page_count = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    project = relationship("ResearchProject", back_populates="papers_v2")
+    pages = relationship("PaperPage", back_populates="paper", cascade="all, delete-orphan")
+
+
+class PaperPage(Base):
+    __tablename__ = "paper_pages"
+    id = Column(Integer, primary_key=True, index=True)
+    paper_id = Column(Integer, ForeignKey("papers.id", ondelete="CASCADE"), nullable=False, index=True)
+    page_number = Column(Integer, nullable=False)
+    text = Column(Text, nullable=False, default="")
+    paper = relationship("Paper", back_populates="pages")
