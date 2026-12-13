@@ -1,3 +1,4 @@
+import logging
 import os
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
@@ -7,6 +8,9 @@ from database.models import ResearchProject, Paper, PaperPage, User
 from models.paper_schemas import PaperOut, PaperListOut
 from auth.dependencies import get_current_user
 from services.pdf_service import validate_pdf, save_pdf, extract_pages
+from services import chunking_service, vector_store
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -27,6 +31,7 @@ def upload_papers(
         raise HTTPException(status_code=404, detail="Project not found")
 
     result = []
+    all_chunks = []
     for upload_file in files:
         validate_pdf(upload_file)
         file_bytes = upload_file.file.read()
@@ -49,9 +54,21 @@ def upload_papers(
                 text=text
             )
             db.add(page_row)
+            chunks = chunking_service.chunk_page(
+                page_text=text,
+                paper_id=paper.id,
+                filename=upload_file.filename,
+                page_number=page_number,
+            )
+            all_chunks.extend(chunks)
         db.commit()
         db.refresh(paper)
         result.append(paper)
+
+    try:
+        vector_store.add_chunks(project_id, all_chunks)
+    except Exception as exc:
+        logger.warning("Indexing failed for project %s: %s", project_id, exc)
 
     return result
 
