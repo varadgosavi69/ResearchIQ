@@ -24,7 +24,7 @@ if config.config_file_name is not None:
 
 # Import models for autogenerate support
 from database.connection import Base
-from database.models import User, ResearchProject, ResearchPaper, Conversation, Message
+from database.models import User, ResearchProject, ResearchPaper, Conversation, Message, Paper, PaperPage
 
 # Set target metadata for autogenerate
 target_metadata = Base.metadata
