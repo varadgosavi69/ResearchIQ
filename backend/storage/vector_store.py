@@ -1,6 +1,6 @@
 from typing import Optional
 from langchain_community.vectorstores import FAISS
-from langchain.schema import Document
+from langchain_core.documents import Document
 
 _store: Optional[FAISS] = None
 _doc_chunks: dict[str, list[Document]] = {}
