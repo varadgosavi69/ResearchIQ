@@ -1,0 +1,56 @@
+import os
+from typing import List
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from sqlalchemy.orm import Session
+from database.connection import get_db
+from database.models import ResearchProject, Paper, PaperPage, User
+from models.paper_schemas import PaperOut, PaperListOut
+from auth.dependencies import get_current_user
+from services.pdf_service import validate_pdf, save_pdf, extract_pages
+
+router = APIRouter()
+
+
+@router.post("/", response_model=List[PaperOut], status_code=status.HTTP_201_CREATED)
+def upload_papers(
+    project_id: int,
+    files: List[UploadFile] = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Upload one or more PDF files to a project."""
+    project = db.query(ResearchProject).filter(
+        ResearchProject.id == project_id,
+        ResearchProject.user_id == current_user.id
+    ).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    result = []
+    for upload_file in files:
+        validate_pdf(upload_file)
+        file_bytes = upload_file.file.read()
+        if len(file_bytes) > 20 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="File exceeds 20 MB limit")
+        file_path = save_pdf(file_bytes, upload_file.filename, project_id)
+        pages_data = extract_pages(file_path)
+        paper = Paper(
+            project_id=project_id,
+            filename=upload_file.filename,
+            file_path=file_path,
+            page_count=len(pages_data)
+        )
+        db.add(paper)
+        db.flush()
+        for page_number, text in pages_data:
+            page_row = PaperPage(
+                paper_id=paper.id,
+                page_number=page_number,
+                text=text
+            )
+            db.add(page_row)
+        db.commit()
+        db.refresh(paper)
+        result.append(paper)
+
+    return result
