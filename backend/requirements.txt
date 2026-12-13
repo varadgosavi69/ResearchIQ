@@ -1,7 +1,7 @@
 # Core web framework
 fastapi==0.168.0
 uvicorn[standard]==0.56.0
-python-multipart==0.0.34
+python-multipart==0.0.20
 
 # Configuration and environment
 python-dotenv==1.2.4
@@ -13,6 +13,7 @@ pypdf==7.3.1
 docx2txt==0.9
 python-pptx==1.0.2
 aiofiles==25.1.0
+PyMuPDF==1.25.5
 
 # Google Gemini (Primary LLM)
 google-genai==3.9.0
@@ -29,7 +30,6 @@ psycopg2-binary==2.9.10
 alembic==1.14.0
 passlib[argon2]==1.7.4
 python-jose[cryptography]==3.3.0
-python-multipart==0.0.34
 
 # Optional legacy provider support
 # langchain-groq==0.2.1
